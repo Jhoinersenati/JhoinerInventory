@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,7 +19,13 @@ import com.jhoiner.jhoinerinventory.ui.viewmodel.InventoryViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventoScreen(viewModel: InventoryViewModel, onNavigateToAsistentes: (Int) -> Unit) {
-    val eventos by viewModel.eventos.collectAsState()
+    var searchQuery by remember { mutableStateOf("") }
+    val eventos by if (searchQuery.isBlank()) {
+        viewModel.eventos.collectAsState()
+    } else {
+        viewModel.buscarEventos(searchQuery).collectAsState(initial = emptyList())
+    }
+    
     var showDialog by remember { mutableStateOf(false) }
     var eventoAEditar by remember { mutableStateOf<Evento?>(null) }
 
@@ -33,35 +40,53 @@ fun EventoScreen(viewModel: InventoryViewModel, onNavigateToAsistentes: (Int) ->
             }
         }
     ) { padding ->
-        if (eventos.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("No hay eventos. ¡Crea el primero!")
-            }
-        }
+        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            // Barra de búsqueda de Jhoiner
+            TextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp),
+                placeholder = { Text("Buscar evento...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                singleLine = true,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            )
 
-        LazyColumn(contentPadding = padding, modifier = Modifier.fillMaxSize()) {
-            items(eventos) { evento ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(8.dp),
-                    onClick = { onNavigateToAsistentes(evento.id) }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(evento.nombre, style = MaterialTheme.typography.titleLarge)
-                            Text("Fecha: ${evento.fecha}", style = MaterialTheme.typography.bodyMedium)
-                            Text("Lugar: ${evento.ubicacion}", style = MaterialTheme.typography.bodySmall)
-                        }
-                        IconButton(onClick = { 
-                            eventoAEditar = evento
-                            showDialog = true 
-                        }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.primary)
-                        }
-                        IconButton(onClick = { viewModel.eliminarEvento(evento) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error)
+            if (eventos.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
+                    Text(if (searchQuery.isBlank()) "No hay eventos. ¡Crea el primero!" else "No se encontraron eventos")
+                }
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize().weight(1f)) {
+                    items(eventos) { evento ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                            onClick = { onNavigateToAsistentes(evento.id) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(evento.nombre, style = MaterialTheme.typography.titleLarge)
+                                    Text("Fecha: ${evento.fecha}", style = MaterialTheme.typography.bodyMedium)
+                                    Text("Lugar: ${evento.ubicacion}", style = MaterialTheme.typography.bodySmall)
+                                }
+                                IconButton(onClick = { 
+                                    eventoAEditar = evento
+                                    showDialog = true 
+                                }) {
+                                    Icon(Icons.Default.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.primary)
+                                }
+                                IconButton(onClick = { viewModel.eliminarEvento(evento) }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error)
+                                }
+                            }
                         }
                     }
                 }

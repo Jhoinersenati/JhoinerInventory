@@ -11,6 +11,9 @@ interface InventoryDao {
     @Query("SELECT * FROM eventos ORDER BY fecha DESC")
     fun getAllEventos(): Flow<List<Evento>>
 
+    @Query("SELECT * FROM eventos WHERE nombre LIKE '%' || :searchQuery || '%' ORDER BY fecha DESC")
+    fun searchEventos(searchQuery: String): Flow<List<Evento>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEvento(evento: Evento)
 

@@ -19,6 +19,9 @@ class InventoryViewModel(private val dao: InventoryDao) : ViewModel() {
     val eventos: StateFlow<List<Evento>> = dao.getAllEventos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // Función para buscar eventos por nombre
+    fun buscarEventos(query: String) = dao.searchEventos(query)
+
     fun agregarOEditarEvento(evento: Evento) {
         viewModelScope.launch {
             if (evento.id == 0) dao.insertEvento(evento) else dao.updateEvento(evento)
